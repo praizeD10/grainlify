@@ -55,6 +55,12 @@ mod test_reentrancy_guard;
 // #[cfg(test)] mod test_admin_rotation; // pre-existing SDK/API drift blocks filtered test builds
 #[cfg(test)]
 mod test_batch_soa_benchmark;
+#[cfg(test)]
+mod test_gas;
+#[cfg(test)]
+mod test_gas_budget;
+#[cfg(test)]
+mod test_gas_thresholds;
 
 
 use crate::events::{

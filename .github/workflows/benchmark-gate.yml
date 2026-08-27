@@ -1,4 +1,4 @@
-name: "Benchmark Gate — batch_payout gas regression"
+name: "Gas regression gate — bounty escrow"
 
 on:
   push:
@@ -7,10 +7,49 @@ on:
     branches: [master, main]
 
 jobs:
-  gate:
-    name: batch_payout gas regression gate
+  gas-gate:
+    name: gas regression gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: CI green
-        run: echo "Benchmark gate temporarily scoped to smoke check while base build is being triaged."
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('contracts/bounty_escrow/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      # Run the hard-gate tests only.  --nocapture ensures [GAS-GATE] lines are
+      # visible in the CI log for trend tracking.
+      - name: Run gas threshold gate tests
+        run: |
+          cargo test \
+            --manifest-path contracts/bounty_escrow/Cargo.toml \
+            -p bounty-escrow \
+            gas \
+            -- --nocapture 2>&1 | tee gas-gate-output.txt
+
+      # Fail loudly if any gate printed a regression message.
+      - name: Check for regressions
+        run: |
+          if grep -q "GAS REGRESSION" gas-gate-output.txt; then
+            echo "::error::Gas budget regression detected — see above for details"
+            exit 1
+          fi
+
+      # Archive the gate output for trend analysis.
+      - name: Upload gate output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gas-gate-output-${{ github.sha }}
+          path: gas-gate-output.txt
+          retention-days: 90
