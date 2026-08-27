@@ -1,0 +1,45 @@
+{
+  "contract": "bounty-escrow",
+  "soroban_sdk": "21.7.7",
+  "max_batch_size": 20,
+  "headroom_factor": 1.35,
+  "notes": "Thresholds derived from gas_profile_scaling_summary baseline × 1.35, rounded up to nearest 50 000. Update the matching constants in test_gas_thresholds.rs whenever these change.",
+  "gates": {
+    "init": {
+      "input": "fresh deployment",
+      "threshold_cpu_instructions": 5000000,
+      "threshold_memory_bytes": 2000000,
+      "test": "gas_gate_init"
+    },
+    "lock_funds": {
+      "input": "10th bounty (index len=9)",
+      "threshold_cpu_instructions": 10000000,
+      "threshold_memory_bytes": 4000000,
+      "test": "gas_gate_lock_funds_worst_case"
+    },
+    "batch_lock_funds": {
+      "input": "n=20 (MAX_BATCH_SIZE)",
+      "threshold_cpu_instructions": 50000000,
+      "threshold_memory_bytes": 15000000,
+      "test": "gas_gate_batch_lock_max"
+    },
+    "batch_release_funds": {
+      "input": "n=20 (MAX_BATCH_SIZE)",
+      "threshold_cpu_instructions": 50000000,
+      "threshold_memory_bytes": 15000000,
+      "test": "gas_gate_batch_release_max"
+    },
+    "query_escrows_by_status": {
+      "input": "status=Locked, page_size=20, 20 results",
+      "threshold_cpu_instructions": 30000000,
+      "threshold_memory_bytes": 10000000,
+      "test": "gas_gate_pagination_worst_case"
+    },
+    "migration_state_read": {
+      "input": "20 escrows with partial releases, read all",
+      "threshold_cpu_instructions": 20000000,
+      "threshold_memory_bytes": 8000000,
+      "test": "gas_gate_migration_state_read"
+    }
+  }
+}
